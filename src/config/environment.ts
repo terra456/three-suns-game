@@ -10,10 +10,17 @@ const environmentSchema = z.object({
       { message: 'must be a PostgreSQL connection URL' },
     ),
   TELEGRAM_BOT_TOKEN: z.string().trim().min(1),
-  NODE_ENV: z.enum(['development', 'production', 'test']),
+  NODE_ENV: z
+    .enum(['development', 'production', 'test'])
+    .default('development'),
   WEBHOOK_URL: z.preprocess(
     (value) => (value === '' ? undefined : value),
-    z.url().optional(),
+    z
+      .url()
+      .refine((value) => new URL(value).protocol === 'https:', {
+        message: 'must use HTTPS',
+      })
+      .optional(),
   ),
   PORT: z.coerce.number().int().positive().default(3000),
 });

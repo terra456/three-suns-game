@@ -38,4 +38,24 @@ describe('validateEnvironment', () => {
     expect(message).toContain('TELEGRAM_BOT_TOKEN');
     expect(message).not.toContain('not-a-database-url-secret');
   });
+
+  it('requires HTTPS for a configured webhook URL', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_URL: 'postgresql://localhost:5432/three_suns',
+        TELEGRAM_BOT_TOKEN: 'test-token',
+        NODE_ENV: 'test',
+        WEBHOOK_URL: 'http://example.test',
+      }),
+    ).toThrow('WEBHOOK_URL: must use HTTPS');
+  });
+
+  it('defaults NODE_ENV to development when it is not configured', () => {
+    expect(
+      validateEnvironment({
+        DATABASE_URL: 'postgresql://localhost:5432/three_suns',
+        TELEGRAM_BOT_TOKEN: 'test-token',
+      }).NODE_ENV,
+    ).toBe('development');
+  });
 });

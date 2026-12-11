@@ -7,8 +7,8 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { validateEnvironment } from './config/environment.js';
 import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
-import { GameActionLogger } from './logging/game-action.logger.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { TelegramModule } from './telegram/telegram.module.js';
 
 @Module({
   imports: [
@@ -46,16 +46,15 @@ import { PrismaModule } from './prisma/prisma.module.js';
       },
     }),
     PrismaModule,
+    TelegramModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
-    GameActionLogger,
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,
     },
   ],
-  exports: [GameActionLogger],
 })
 export class AppModule {}
