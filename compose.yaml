@@ -6,6 +6,8 @@ services:
       - '3000:3000'
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/three_suns?schema=public
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN in .env}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
       PORT: 3000
     depends_on:
       postgres:
