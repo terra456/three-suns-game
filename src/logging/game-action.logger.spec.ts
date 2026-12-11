@@ -97,4 +97,21 @@ describe('GameActionLogger', () => {
       },
     ]);
   });
+
+  it('logs Telegram handler errors without exposing the error message', () => {
+    actionLogger.logTelegramHandlerError(
+      new Error('Failure containing private request data'),
+    );
+
+    expect(entries).toEqual([
+      {
+        level: 'error',
+        fields: {
+          event: 'telegram.handler.error',
+          errorType: 'Error',
+        },
+        message: 'Telegram update handler failed',
+      },
+    ]);
+  });
 });

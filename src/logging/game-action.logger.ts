@@ -28,6 +28,16 @@ export class GameActionLogger {
     );
   }
 
+  logTelegramHandlerError(error: unknown): void {
+    this.logger.error(
+      {
+        event: 'telegram.handler.error',
+        errorType: error instanceof Error ? 'Error' : 'UnknownError',
+      },
+      'Telegram update handler failed',
+    );
+  }
+
   async executeTelegramApi<T>(
     apiMethod: string,
     operation: () => Promise<T>,
