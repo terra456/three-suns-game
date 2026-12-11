@@ -37,6 +37,7 @@ pnpm install
 Режим разработки:
 
 ```bash
+cp .env.example .env
 pnpm start:dev
 ```
 
