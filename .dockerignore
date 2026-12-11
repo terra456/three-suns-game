@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+.git
+.husky
+.vscode
+.env
+.env.*
+*.log

@@ -1,0 +1,209 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GameSessionStatus {
+  waiting
+  active
+  finished
+}
+
+enum SessionRole {
+  admin
+  player
+}
+
+enum TaskType {
+  objective
+  research
+  open
+}
+
+enum RoundStatus {
+  waiting
+  active
+  finished
+}
+
+enum SubmissionStatus {
+  draft
+  pending
+  accepted
+  rejected
+}
+
+enum HypothesisStatus {
+  proposed
+  discussing
+  confirmed
+  refuted
+}
+
+model User {
+  id          String   @id @default(cuid())
+  telegramId  BigInt   @unique
+  username    String?
+  displayName String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdSessions GameSession[]   @relation("SessionCreator")
+  memberships     SessionMember[]
+  submissions     Submission[]
+  hypothesis      Hypothesis[]
+  predictions     Prediction[]
+}
+
+model GameSession {
+  id             String            @id @default(cuid())
+  code           String            @unique
+  title          String
+  status         GameSessionStatus @default(waiting)
+  maxPlayers     Int
+  createdById    String
+  telegramChatId String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  createdBy      User               @relation("SessionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  members        SessionMember[]
+  rounds         Round[]
+  civilization   CivilizationState?
+  archiveEntries ArchiveEntry[]
+  hypotheses     Hypothesis[]
+  predictions    Prediction[]
+}
+
+model SessionMember {
+  id        String      @id @default(cuid())
+  role      SessionRole
+  sessionId String
+  userId    String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+}
+
+model Task {
+  id            String   @id @default(cuid())
+  type          TaskType
+  payload       Json
+  scoringConfig Json
+  category      String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  rounds Round[]
+}
+
+model Round {
+  id         String      @id @default(cuid())
+  number     Int
+  status     RoundStatus @default(waiting)
+  startedAt  DateTime?
+  finishedAt DateTime?
+  sessionId  String
+  taskId     String
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  session    GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  task       Task        @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  submission Submission?
+  gameEvents GameEvent[]
+
+  @@unique([sessionId, number])
+}
+
+model Submission {
+  id            String           @id @default(cuid())
+  roundId       String           @unique
+  submittedById String
+  payload       Json
+  status        SubmissionStatus @default(draft)
+  scoreDelta    Int              @default(0)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  round       Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  submittedBy User  @relation(fields: [submittedById], references: [id], onDelete: Restrict)
+}
+
+model CivilizationState {
+  id        String   @id @default(cuid())
+  sessionId String   @unique
+  stability Int      @default(50)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model GameEvent {
+  id        String   @id @default(cuid())
+  roundId   String
+  roll      Int
+  eventKey  String
+  payload   Json
+  appliedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  round Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
+}
+
+model ArchiveEntry {
+  id        String   @id @default(cuid())
+  sessionId String
+  gameDate  String
+  author    String
+  source    String?
+  category  String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  session    GameSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  hypotheses Hypothesis[]
+}
+
+model Hypothesis {
+  id          String           @id @default(cuid())
+  sessionId   String
+  title       String
+  body        String
+  rationale   String
+  status      HypothesisStatus @default(proposed)
+  createdById String?
+  createdBy   User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  session        GameSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  archiveEntries ArchiveEntry[]
+}
+
+model Prediction {
+  id            String   @id @default(cuid())
+  sessionId     String
+  period        String
+  expectedEpoch String
+  rationale     String
+  confidence    Float
+  outcome       String?
+  createdById   String?
+  createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
